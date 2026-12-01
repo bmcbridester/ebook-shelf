@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GISSP E-Book Shelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+/* Settings. The Firebase project and teacher list are shared with Final Draft (writing-submission).
+   Teacher emails must match firestore.rules. Add ?demo to the address to try it without Firebase. */
+window.CONFIG = {
+  firebase: {
+    apiKey: "AIzaSyB_v-7tIivONp-oSqAvUR19e8TR9ALukPU",
+    authDomain: "writing-submission.firebaseapp.com",
+    projectId: "writing-submission",
+    storageBucket: "writing-submission.firebasestorage.app",
+    messagingSenderId: "856590452177",
+    appId: "1:856590452177:web:8f8fd3398effd608d24cf0"
+  },
+  teacherEmails: ["benjamin.mcbride.84@gmail.com", "danielle@issaopaulo.com.br"]
+};
+</script>
+<style>
+/* VOICE: friendly school-library display for 9–11 year olds; warm, quick to scan.
+   IDEA: a face-out bookshop shelf — covers stand on oak ledges; tap one to pull it off the shelf.
+   PICTURE: the shelf of real covers itself, right under a modest header.
+   COLOUR and TYPE: deep library teal band, oak shelves, coral buttons, sunflower for chosen things; Fredoka titles, Nunito body.
+   LAYOUT: teal header with search + moods, tabs (All books / My shelf / Teacher), shelves, book sheet overlay. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fbfaf6,#121a1b);--ink:light-dark(#1d2526,#edf2f1);--mute:light-dark(#5b6667,#a9b6b5);
+ --teal:light-dark(#0d5c63,#0b3f44);--teal-ink:#f2fbfa;--oak:light-dark(#b97a42,#7a4f2b);--oak-hi:light-dark(#dca36c,#a06c3e);
+ --coral:#e5543a;--sun:#ffd166;--card:light-dark(#ffffff,#1b2526);--line:light-dark(#e4e0d6,#2c3a3b);--chip:light-dark(#eef4f3,#213031);
+ --ok:#2f9e6e;--warn:#c9820f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.hidden{display:none!important}
+.band{padding:clamp(22px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--teal);color:var(--teal-ink)}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.kicker{font-weight:700;opacity:.85}
+.acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.acct .me{display:flex;align-items:center;gap:8px;font-weight:800}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:15px}
+.ghost{min-height:40px;padding:0 16px;border-radius:20px;border:2px solid rgba(255,255,255,.4);background:transparent;color:var(--teal-ink);font-weight:800;cursor:pointer}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(34px,5vw,50px)}
+.find{display:flex;gap:10px;flex:1 1 380px;max-width:560px}
+.find input{flex:1;height:48px;border-radius:24px;border:0;padding:0 20px;font-size:17px;background:#fff;color:#1d2526}
+.btn{min-height:48px;border-radius:24px;border:0;padding:0 20px;font-weight:800;cursor:pointer;white-space:nowrap}
+.btn.hot{background:var(--coral);color:#fff}
+.btn.soft{background:var(--chip);color:var(--ink)}
+.btn.small{min-height:40px;padding:0 14px;font-size:15px}
+.btn:disabled{opacity:.5;cursor:default}
+.moods{margin-top:20px}
+.moods p{margin:0 0 8px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 14px;border-radius:20px;border:2px solid rgba(255,255,255,.35);background:transparent;color:var(--teal-ink);font-weight:700;cursor:pointer}
+.chip small{opacity:.7;font-weight:600;margin-left:4px}
+.chip[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#2a2100}
+.tabs{display:flex;gap:6px;padding-top:18px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:none;min-height:46px;padding:0 16px;font-weight:800;color:var(--mute);border-bottom:4px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--coral)}
+.bar{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;padding-block:18px;border-bottom:1px solid var(--line)}
+.seg{display:flex;background:var(--chip);border-radius:24px;padding:4px;flex-wrap:wrap}
+.seg button{min-height:40px;border:0;background:transparent;border-radius:20px;padding:0 14px;font-weight:700;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.bar select{height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+.count{margin-left:auto;color:var(--mute);font-weight:700}
+.linkbtn{border:0;background:none;color:var(--coral);font-weight:800;cursor:pointer;min-height:44px;padding:0 6px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));column-gap:0;row-gap:30px;padding-top:28px}
+.bk{all:unset;cursor:pointer;display:flex;flex-direction:column;padding:0 12px;-webkit-tap-highlight-color:transparent}
+.cv{height:200px;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.cv img{max-height:100%;max-width:100%;border-radius:3px 6px 6px 3px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.28));transition:transform .2s}
+.bk:hover img,.bk:focus-visible img{transform:translateY(-6px) rotate(-1.5deg)}
+.bk:focus-visible{outline:3px solid var(--sun);outline-offset:-3px;border-radius:6px}
+.ledge{height:12px;margin:0 -12px;background:linear-gradient(var(--oak-hi) 0 3px,var(--oak) 3px);box-shadow:0 6px 8px -4px rgba(0,0,0,.35)}
+.bt{margin-top:10px;font-weight:800;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ba{color:var(--mute);font-size:14px;line-height:1.3;margin-top:2px}
+.lv{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mute);margin-top:4px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.l1 .dot,.dot.l1{background:#3fb37f}.l2 .dot,.dot.l2{background:#f2a93b}.l3 .dot,.dot.l3{background:#e0533d}
+.mine{position:absolute;top:6px;left:50%;transform:translateX(-50%);background:var(--sun);color:#2a2100;font-size:12px;font-weight:800;padding:2px 10px;border-radius:12px;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.mine.fin{background:var(--ok);color:#fff}
+.stars{color:#e8a200;letter-spacing:1px}
+.rate{font-size:13px;font-weight:700;color:var(--mute);margin-top:2px}
+.empty{padding:48px 0;text-align:center;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:26px;margin-bottom:8px}
+.sec{margin-top:34px}
+.sec h2{font-size:26px;display:flex;gap:10px;align-items:baseline}
+.sec h2 small{font-family:Nunito,system-ui,sans-serif;font-size:16px;color:var(--mute);font-weight:700}
+.sec .shelf{padding-top:18px}
+.big{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.stat{background:var(--chip);border-radius:16px;padding:14px 20px;min-width:150px}
+.stat b{display:block;font-family:Fredoka,Nunito,sans-serif;font-size:34px;line-height:1}
+footer{background:var(--teal);color:var(--teal-ink);margin-top:48px;font-size:14px}
+footer p{margin:0;opacity:.85}
+/* overlays */
+.veil{position:fixed;inset:0;background:rgba(10,20,20,.55);display:none;align-items:flex-end;justify-content:center;z-index:10;padding:16px 16px 0}
+.veil.on{display:flex}
+.sheet{background:var(--card);width:min(860px,100%);max-height:calc(100dvh - 40px);overflow:auto;border-radius:22px 22px 0 0;padding:28px clamp(18px,4vw,40px) 36px;position:relative;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}.cv img{transition:none}}
+.x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);font-size:22px;cursor:pointer}
+.hero{display:grid;grid-template-columns:190px minmax(0,1fr);gap:28px;align-items:start}
+.hero img{width:100%;border-radius:4px 8px 8px 4px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.hero h2{font-size:clamp(26px,3.6vw,34px);padding-right:44px}
+.by{color:var(--mute);font-weight:700;margin:6px 0 12px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:14px;background:var(--chip);font-weight:700;font-size:14px}
+.sum{font-size:17px;margin:0 0 16px;max-width:62ch}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px}
+.tag{min-height:36px;padding:4px 14px;border-radius:18px;border:2px solid var(--teal);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}
+:root[data-theme=dark] .tag{border-color:#3d8a90}
+.box{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.box h3{font-size:21px;margin-bottom:10px}
+.likes{margin:0;padding-left:20px}
+.likes li{margin:3px 0}
+.set{columns:2 220px;margin:0;padding-left:20px}
+.tip{background:var(--chip);border-radius:14px;padding:12px 16px;margin-top:20px;font-size:15px}
+.next{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.next button{all:unset;cursor:pointer;text-align:center}
+.next .cv{height:150px}
+.next .bt{font-size:14px}
+.mybox{background:light-dark(#fff7e0,#2a2615);border-radius:18px;padding:18px 20px;margin-top:22px}
+.mybox h3{font-size:20px;margin-bottom:10px}
+.status{display:flex;flex-wrap:wrap;gap:8px}
+.status button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--oak);background:var(--card);font-weight:800;cursor:pointer}
+.status button[aria-pressed=true]{background:var(--oak);color:#fff}
+.prog{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+.prog input{flex:1 1 220px;accent-color:var(--coral);height:32px}
+.prog output{font-weight:800;min-width:9ch}
+.starpick{display:flex;gap:4px}
+.starpick button{width:46px;height:46px;border:0;background:none;font-size:34px;line-height:1;cursor:pointer;color:light-dark(#d6d0c4,#4a5556);padding:0}
+.starpick button.on{color:#e8a200}
+textarea{width:100%;min-height:110px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:12px 14px;font-size:16px;resize:vertical;margin-top:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.note{font-size:15px;color:var(--mute)}
+.flag{display:inline-block;padding:3px 10px;border-radius:12px;font-weight:800;font-size:13px}
+.flag.pending{background:#fde9c4;color:#6b4300}.flag.approved{background:#cdeedd;color:#0f5a36}.flag.returned{background:#fbd5cc;color:#7a2210}
+.rev{padding:14px 0;border-top:1px solid var(--line)}
+.rev:first-child{border-top:0}
+.rev .who{display:flex;align-items:center;gap:10px;font-weight:800}
+.rev .who .avatar{width:30px;height:30px;font-size:13px}
+.rev p{margin:6px 0 0}
+/* sign-in */
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:16px}
+.names button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:800;cursor:pointer;text-align:left}
+.field{width:100%;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:17px;margin-top:6px}
+.lbl{font-weight:800;display:block;margin-top:14px}
+.err{color:var(--coral);font-weight:700;min-height:1.4em;margin:8px 0 0}
+.narrow{max-width:420px}
+/* teacher */
+.tcard{display:grid;grid-template-columns:70px minmax(0,1fr);gap:16px;padding:18px 0;border-top:1px solid var(--line)}
+.tcard img{width:70px;border-radius:3px 6px 6px 3px;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.tcard h3{font-size:19px}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+details summary{cursor:pointer;color:var(--coral);font-weight:700}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2526;color:#fff;padding:12px 20px;border-radius:24px;font-weight:700;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.demo{background:var(--sun);color:#2a2100;text-align:center;padding:8px 16px;font-size:14px}
+@media(max-width:600px){
+ .hero{grid-template-columns:1fr}.hero img{width:150px}
+ .next{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shelf{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.cv{height:165px}
+ .count{margin-left:0;width:100%}
+ .find{flex-wrap:wrap}.find input{flex-basis:100%}
+ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute);font-weight:700}
+}
+</style>
+</head>
+<body>
+<div class="demo hidden" id="demo">Demo mode: everything saves in this browser only. Student password <b>demo123</b>; teacher: any email and password.</div>
+<header class="band">
+ <div class="wrap">
+  <div class="topline">
+   <div class="kicker">GISSP Library · E-books on your iPad</div>
+   <div class="acct" id="acct"></div>
+  </div>
+  <div class="top">
+   <h1>Find your next read</h1>
+   <div class="find">
+    <input id="q" type="search" placeholder="Search titles, authors, topics…" aria-label="Search books" autocomplete="off">
+    <button class="btn hot" id="surprise" type="button">Surprise me</button>
+   </div>
+  </div>
+  <div class="moods">
+   <p>I'm in the mood for…</p>
+   <div class="chips" id="moods"></div>
+  </div>
+ </div>
+</header>
+<main class="wrap" style="padding:0 max(5vw,16px)">
+ <div class="tabs hidden" id="tabs" role="tablist"></div>
+ <section id="v-all">
+  <div class="bar">
+   <div class="seg" id="levels" role="group" aria-label="Reading level"></div>
+   <select id="fmt" aria-label="Type of book"></select>
+   <select id="sort" aria-label="Sort books">
+    <option value="az">A to Z</option>
+    <option value="easy">Lighter reads first</option>
+    <option value="hard">Challenge reads first</option>
+    <option value="author">By author</option>
+    <option value="stars">Class favourites</option>
+   </select>
+   <span class="count" id="count"></span>
+   <button class="linkbtn hidden" id="clear" type="button">Clear all</button>
+  </div>
+  <div class="shelf" id="shelf"></div>
+  <div class="empty hidden" id="empty"><h2>No books match that yet</h2><p>Try a different word, or clear the filters.</p></div>
+ </section>
+ <section id="v-mine" class="hidden"></section>
+ <section id="v-teacher" class="hidden"></section>
+</main>
+<footer class="band"><div class="wrap"><p>Found one you like? Open the <b>Books</b> app on your iPad and look for the title. Covers via Open Library and publishers.</p></div></footer>
+<div class="veil" id="veil"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="st" id="sheet"></div></div>
+<div class="veil" id="aveil"><div class="sheet narrow-sheet" role="dialog" aria-modal="true" aria-label="Sign in" id="asheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LV={1:'Lighter read',2:'Medium read',3:'Challenge read'};
+const ST={want:'Want to read',reading:'Reading now',finished:'Finished'};
+const lab=m=>m==='True story'?'True stories':m;
+const key=t=>t.replace(/^(The|A)\s+/i,'').toLowerCase();
+const initials=n=>n.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const colorFor=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 55% 42%)`};
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const when=t=>t?new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'';
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+const TEACHERS=CONFIG.teacherEmails.map(e=>e.toLowerCase());
+const isT=e=>!!e&&TEACHERS.includes(e.toLowerCase());
+const rid=(uid,book)=>uid+'__'+book;
+
+/* ---------------- Backends ---------------- */
+function demoBackend(){
+ const K='ebs-demo';let d;
+ try{d=JSON.parse(localStorage.getItem(K))}catch(e){}
+ if(!d){d={roster:[['Ana','a1'],['Leo','a2'],['Maya','a3']].map(([name,uid],i)=>({id:'s'+i,name,uid})),reading:{},reviews:{}};}
+ let session=null;try{session=JSON.parse(sessionStorage.getItem(K+'-s'))}catch(e){}
+ const subs=new Set(),save=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch(e){};subs.forEach(f=>f())};
+ const sub=f=>{subs.add(f);f();return()=>subs.delete(f)};
+ let authCb;const setS=s=>{session=s;try{sessionStorage.setItem(K+'-s',JSON.stringify(s))}catch(e){};authCb&&authCb(s)};
+ return{demo:true,
+  onAuth(cb){authCb=cb;setTimeout(()=>cb(session),0)},
+  async listRoster(){return d.roster.slice()},
+  async studentSignIn(e,pw){if(pw!=='demo123')throw{code:'auth/invalid-credential'};setS({role:'student',uid:e.uid})},
+  async teacherSignIn(email){setS({role:'teacher',email:email||TEACHERS[0]})},
+  async signOut(){setS(null)},
+  watchMyReading(uid,cb){return sub(()=>cb(Object.values(d.reading).filter(r=>r.uid===uid)))},
+  async setReading(uid,book,status,progress){d.reading[rid(uid,book)]={uid,book,status,progress,updatedAt:Date.now()};save()},
+  async clearReading(uid,book){delete d.reading[rid(uid,book)];save()},
+  watchMyReviews(uid,cb){return sub(()=>cb(Object.values(d.reviews).filter(r=>r.uid===uid)))},
+  async saveReview(uid,book,stars,text){const o=d.reviews[rid(uid,book)];d.reviews[rid(uid,book)]={uid,book,stars,text,status:'pending',note:'',createdAt:o?.createdAt||Date.now(),updatedAt:Date.now()};save()},
+  async deleteReview(id){delete d.reviews[id];save()},
+  watchApproved(cb){return sub(()=>cb(Object.values(d.reviews).filter(r=>r.status==='approved')))},
+  watchAllReviews(cb){return sub(()=>cb(Object.entries(d.reviews).map(([id,r])=>({id,...r}))))},
+  async setReviewStatus(id,status,note){Object.assign(d.reviews[id],{status,note:note||'',checkedAt:Date.now()});save()},
+  watchAllReading(cb){return sub(()=>cb(Object.values(d.reading)))}
+ };
+}
+async function firebaseBackend(cfg){
+ const V='10.12.2',base=`https://www.gstatic.com/firebasejs/${V}/`;
+ const [A,U,F]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+ const app=A.initializeApp(cfg,'ebook-shelf'),auth=U.getAuth(app),db=F.getFirestore(app);
+ const list=s=>s.docs.map(x=>({id:x.id,...x.data()}));
+ const fail=e=>{console.error(e);toast("Couldn't load your shelf. Check the internet and reload.")};
+ return{
+  onAuth(cb){U.onAuthStateChanged(auth,u=>cb(!u?null:isT(u.email)?{role:'teacher',email:u.email}:{role:'student',uid:u.uid}))},
+  async listRoster(){return list(await F.getDocs(F.collection(db,'roster')))},
+  async studentSignIn(e,pw){await U.setPersistence(auth,U.browserSessionPersistence);await U.signInWithEmailAndPassword(auth,e.email,pw)},
+  async teacherSignIn(email,pw){if(!isT(email))throw{code:'not-teacher'};await U.setPersistence(auth,U.browserLocalPersistence);await U.signInWithEmailAndPassword(auth,email,pw)},
+  async signOut(){await U.signOut(auth)},
+  watchMyReading(uid,cb){return F.onSnapshot(F.query(F.collection(db,'reading'),F.where('uid','==',uid)),s=>cb(list(s)),fail)},
+  async setReading(uid,book,status,progress){await F.setDoc(F.doc(db,'reading',rid(uid,book)),{uid,book,status,progress,updatedAt:Date.now()})},
+  async clearReading(uid,book){await F.deleteDoc(F.doc(db,'reading',rid(uid,book)))},
+  watchMyReviews(uid,cb){return F.onSnapshot(F.query(F.collection(db,'reviews'),F.where('uid','==',uid)),s=>cb(list(s)),fail)},
+  async saveReview(uid,book,stars,text){const ref=F.doc(db,'reviews',rid(uid,book));const o=await F.getDoc(ref).catch(()=>null);
+   await F.setDoc(ref,{uid,book,stars,text,status:'pending',note:'',createdAt:o?.exists()?o.data().createdAt:Date.now(),updatedAt:Date.now()})},
+  async deleteReview(id){await F.deleteDoc(F.doc(db,'reviews',id))},
+  watchApproved(cb){return F.onSnapshot(F.query(F.collection(db,'reviews'),F.where('status','==','approved')),s=>cb(list(s)),fail)},
+  watchAllReviews(cb){return F.onSnapshot(F.collection(db,'reviews'),s=>cb(list(s)),fail)},
+  async setReviewStatus(id,status,note){await F.updateDoc(F.doc(db,'reviews',id),{status,note:note||'',checkedAt:Date.now()})},
+  watchAllReading(cb){return F.onSnapshot(F.collection(db,'reading'),s=>cb(list(s)),fail)}
+ };
+}
+function authMessage(e){
+ const c=String(e?.code||e?.message||'');
+ if(c==='not-teacher')return 'That email is not on the teacher list.';
+ if(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c))return "That password isn't right. Try again, or ask your teacher.";
+ if(/too-many-requests/.test(c))return 'Too many tries. Wait a minute and try again.';
+ if(/network/.test(c))return 'No internet connection. Try again.';
+ return 'Something went wrong. Try again.';
+}
+
+/* ---------------- State ---------------- */
+let B=[],BY={};
+const st={q:'',moods:new Set(),lv:0,fmt:'',sort:'az',view:'all',tTab:'reviews'};
+let be,session=null,me=null,roster=[],byUid={};
+let reading={},myRev={},approved=[],allRev=[],allRead=[];
+let unsubs=[];const stopAll=()=>{unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]};
+const isStudent=()=>session?.role==='student'&&me;
+const isTeacher=()=>session?.role==='teacher';
+const nameOf=uid=>byUid[uid]?.name||'A classmate';
+const ratings=()=>{const r={};for(const v of approved){(r[v.book]||(r[v.book]={n:0,sum:0}));r[v.book].n++;r[v.book].sum+=v.stars}return r};
+
+/* ---------------- Browse ---------------- */
+const MOODS=['Funny','Mystery','Adventure','Fantasy','Myths & gods','Spooky','Real life','Friendship','Family','Animals','Sports','History','Sci-fi','Puzzles','Science','True story','Cities','Nature & planet','Series'];
+function setupBrowse(){
+ const count=t=>B.filter(b=>b.tags.includes(t)).length;
+ $('moods').innerHTML=MOODS.filter(count).map(m=>`<button class="chip" type="button" aria-pressed="false" data-m="${esc(m)}">${esc(lab(m))}<small>${count(m)}</small></button>`).join('');
+ $('levels').innerHTML=[0,1,2,3].map(l=>`<button type="button" data-l="${l}" aria-pressed="${l===0}">${l?`<span class="dot l${l}" style="margin-right:6px"></span>${LV[l]}`:'All levels'}</button>`).join('');
+ $('fmt').innerHTML='<option value="">All kinds of books</option>'+[...new Set(B.map(b=>b.fmt))].sort().map(f=>`<option>${esc(f)}</option>`).join('');
+ B.forEach(b=>b.h=[b.t,b.a,b.s,b.fmt,b.sum,...b.tags,...b.likes,...(b.books||[])].join(' ').toLowerCase());
+}
+function list(){
+ const words=st.q.toLowerCase().split(/\s+/).filter(Boolean),R=ratings();
+ let r=B.filter(b=>(!st.lv||b.lv===st.lv)&&(!st.fmt||b.fmt===st.fmt)&&[...st.moods].every(m=>b.tags.includes(m))&&words.every(w=>b.h.includes(w)));
+ const az=(x,y)=>key(x.t).localeCompare(key(y.t)),avg=b=>R[b.id]?R[b.id].sum/R[b.id].n+R[b.id].n/100:0;
+ if(st.sort==='az')r.sort(az);
+ if(st.sort==='easy')r.sort((x,y)=>x.lv-y.lv||az(x,y));
+ if(st.sort==='hard')r.sort((x,y)=>y.lv-x.lv||az(x,y));
+ if(st.sort==='author')r.sort((x,y)=>x.a.split(/\s+/).slice(-1)[0].localeCompare(y.a.split(/\s+/).slice(-1)[0])||az(x,y));
+ if(st.sort==='stars')r.sort((x,y)=>avg(y)-avg(x)||az(x,y));
+ return r;
+}
+function card(b){
+ const R=ratings()[b.id],m=isStudent()&&reading[b.id];
+ const badge=m?`<span class="mine${m.status==='finished'?' fin':''}">${m.status==='reading'?`Reading · ${m.progress||0}%`:ST[m.status]}</span>`:'';
+ return `<button class="bk l${b.lv}" type="button" data-id="${esc(b.id)}" aria-label="${esc(b.t)} by ${esc(b.a)}"><div class="cv"><img src="covers/${esc(b.id)}.jpg" alt="" loading="lazy">${badge}</div><div class="ledge"></div><div class="bt">${esc(b.t)}</div><div class="ba">${esc(b.a)}</div><div class="lv"><span class="dot"></span>${LV[b.lv]}</div>${R?`<div class="rate"><span class="stars">★</span> ${(R.sum/R.n).toFixed(1)} · ${R.n} review${R.n>1?'s':''}</div>`:''}</button>`;
+}
+function drawAll(){
+ const r=list();
+ $('shelf').innerHTML=r.map(card).join('');
+ $('empty').classList.toggle('hidden',r.length>0);
+ $('count').textContent=r.length===B.length?`${B.length} titles on the shelf`:`${r.length} of ${B.length} titles`;
+ $('clear').classList.toggle('hidden',!(st.q||st.moods.size||st.lv||st.fmt));
+ document.querySelectorAll('#moods .chip').forEach(c=>c.setAttribute('aria-pressed',st.moods.has(c.dataset.m)));
+ document.querySelectorAll('#levels button').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.l===st.lv));
+ $('fmt').value=st.fmt;$('sort').value=st.sort;
+}
+
+/* ---------------- My shelf ---------------- */
+function drawMine(){
+ const v=$('v-mine');if(!isStudent()){v.innerHTML='';return}
+ const g={reading:[],want:[],finished:[]};
+ Object.values(reading).forEach(r=>{if(BY[r.book]&&g[r.status])g[r.status].push(r)});
+ Object.values(g).forEach(a=>a.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0)));
+ const nRev=Object.values(myRev).filter(r=>r.status==='approved').length;
+ const sec=(k,emptyText)=>`<div class="sec"><h2>${ST[k]} <small>${g[k].length}</small></h2>${g[k].length?`<div class="shelf">${g[k].map(r=>card(BY[r.book])).join('')}</div>`:`<p class="note">${emptyText}</p>`}</div>`;
+ v.innerHTML=`<div class="big"><div class="stat"><b>${g.finished.length}</b>books finished</div><div class="stat"><b>${g.reading.length}</b>reading now</div><div class="stat"><b>${g.want.length}</b>on your wish list</div><div class="stat"><b>${nRev}</b>reviews published</div></div>
+ ${sec('reading','Nothing yet. Tap a book and choose <b>Reading now</b> when you start it.')}
+ ${sec('want','Tap any book and choose <b>Want to read</b> to save it here.')}
+ ${sec('finished','When you finish a book, mark it <b>Finished</b> and write a review for your class.')}`;
+}
+
+/* ---------------- Teacher ---------------- */
+function drawTeacher(){
+ const v=$('v-teacher');if(!isTeacher()){v.innerHTML='';return}
+ const pend=allRev.filter(r=>r.status==='pending').sort((a,b)=>a.updatedAt-b.updatedAt);
+ const pub=allRev.filter(r=>r.status==='approved').sort((a,b)=>(b.checkedAt||0)-(a.checkedAt||0));
+ const back=allRev.filter(r=>r.status==='returned');
+ const seg=`<div class="bar"><div class="seg" id="tseg"><button type="button" data-t="reviews" aria-pressed="${st.tTab==='reviews'}">Reviews to check (${pend.length})</button><button type="button" data-t="class" aria-pressed="${st.tTab==='class'}">Class reading</button></div></div>`;
+ if(st.tTab==='reviews'){
+  const rc=(r,btns)=>{const b=BY[r.book];return `<div class="tcard"><img src="covers/${esc(r.book)}.jpg" alt=""><div><h3>${esc(b?b.t:r.book)}</h3><div class="note"><b>${esc(nameOf(r.uid))}</b> · <span class="stars">${stars(r.stars)}</span> · ${when(r.updatedAt)}</div><p style="margin:8px 0 0;white-space:pre-wrap">${esc(r.text)}</p>${r.note?`<p class="note">Note sent back: ${esc(r.note)}</p>`:''}<div class="row">${btns(r)}</div></div></div>`};
+  v.innerHTML=seg+`<div class="sec"><h2>Waiting for you <small>${pend.length}</small></h2>${pend.length?pend.map(r=>rc(r,r=>`<button class="btn hot small" data-ap="${esc(r.id)}">Publish</button><button class="btn soft small" data-ret="${esc(r.id)}">Send back with a note</button>`)).join(''):'<p class="note">All caught up. New reviews will appear here.</p>'}</div>
+  <div class="sec"><h2>Published <small>${pub.length}</small></h2>${pub.length?pub.map(r=>rc(r,r=>`<button class="btn soft small" data-ret="${esc(r.id)}">Unpublish and send back</button><button class="btn soft small" data-del="${esc(r.id)}">Delete</button>`)).join(''):'<p class="note">None yet.</p>'}</div>
+  ${back.length?`<div class="sec"><h2>Sent back <small>${back.length}</small></h2>${back.map(r=>rc(r,r=>`<button class="btn soft small" data-ap="${esc(r.id)}">Publish anyway</button><button class="btn soft small" data-del="${esc(r.id)}">Delete</button>`)).join('')}</div>`:''}`;
+ }else{
+  const rows=roster.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(s=>{
+   const mine=allRead.filter(r=>r.uid===s.uid&&BY[r.book]);
+   const rd=mine.filter(r=>r.status==='reading'),fin=mine.filter(r=>r.status==='finished'),wa=mine.filter(r=>r.status==='want');
+   const nr=allRev.filter(r=>r.uid===s.uid).length;
+   return `<tr><td data-l="Student"><b>${esc(s.name)}</b></td><td data-l="Reading now">${rd.map(r=>`${esc(BY[r.book].t)} <span class="note">(${r.progress||0}%)</span>`).join('<br>')||'<span class="note">—</span>'}</td><td data-l="Finished">${fin.length?`<details><summary>${fin.length}</summary>${fin.map(r=>esc(BY[r.book].t)).join('<br>')}</details>`:'0'}</td><td data-l="Want to read" class="n">${wa.length}</td><td data-l="Reviews" class="n">${nr}</td></tr>`}).join('');
+  v.innerHTML=seg+`<div class="sec"><h2>Class reading</h2><p class="note">Students fill this in themselves, so progress is their own estimate.</p><table class="stack"><thead><tr><th>Student</th><th>Reading now</th><th>Finished</th><th>Want to read</th><th>Reviews</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="note">No students on the class list yet. Add them in Final Draft.</td></tr>'}</tbody></table></div>`;
+ }
+}
+$('v-teacher').addEventListener('click',async e=>{
+ const t=e.target.closest('[data-t]');if(t){st.tTab=t.dataset.t;drawTeacher();return}
+ const ap=e.target.closest('[data-ap]'),rt=e.target.closest('[data-ret]'),dl=e.target.closest('[data-del]');
+ try{
+  if(ap){await be.setReviewStatus(ap.dataset.ap,'approved');toast('Published for the class')}
+  if(rt){const row=rt.parentElement;if(!row.querySelector('input')){row.insertAdjacentHTML('beforeend',`<input class="field" style="flex:1 1 260px;margin:0" placeholder="Note for the student (optional)" aria-label="Note for the student"><button class="btn hot small" data-send="${esc(rt.dataset.ret)}">Send back</button>`);row.querySelector('input').focus()}}
+  const sd=e.target.closest('[data-send]');if(sd){await be.setReviewStatus(sd.dataset.send,'returned',sd.previousElementSibling.value.trim());toast('Sent back to the student')}
+  if(dl){if(dl.dataset.sure){await be.deleteReview(dl.dataset.del);toast('Review deleted')}else{dl.dataset.sure=1;dl.textContent='Tap again to delete'}}
+ }catch(err){console.error(err);toast("That didn't save. Try again.")}
+});
+
+/* ---------------- Book sheet ---------------- */
+let openId=null,lastFocus=null,draft=null;
+function similar(b){
+ return B.filter(x=>x.id!==b.id).map(x=>{let s=0;x.tags.forEach(t=>{if(b.tags.includes(t)&&t!=='Series'&&t!=='True story')s+=2});if(x.lv===b.lv)s+=1;if(x.fmt===b.fmt)s+=.5;if(x.a===b.a)s+=1.5;return[s+Math.random()*.3,x]}).sort((p,q)=>q[0]-p[0]).slice(0,4).map(p=>p[1]);
+}
+function myBoxHTML(b){
+ if(!session)return `<div class="mybox"><h3>Save it to your shelf</h3><p class="note" style="margin:0 0 10px">Sign in to keep track of what you're reading and write reviews for your class.</p><button class="btn hot small" type="button" data-signin>Sign in</button></div>`;
+ if(!isStudent())return '';
+ const m=reading[b.id],s=m?.status;
+ return `<div class="mybox" id="mybox"><h3>My reading</h3><div class="status">${['want','reading','finished'].map(k=>`<button type="button" data-st="${k}" aria-pressed="${s===k}">${ST[k]}</button>`).join('')}</div>
+ ${s==='reading'?`<div class="prog"><label for="pg" style="font-weight:800">How far are you?</label><input id="pg" type="range" min="0" max="100" step="5" value="${m.progress||0}"><output id="pgo">${m.progress||0}%</output></div>`:''}
+ ${s?`<p class="note" style="margin:10px 0 0">Tap your choice again to take the book off your shelf.</p>`:''}</div>`;
+}
+function revFormHTML(b){
+ if(!isStudent())return '';
+ const r=myRev[b.id];
+ if(!draft||draft.book!==b.id)draft={book:b.id,stars:r?.stars||0,text:r?.text||'',editing:!r};
+ const flag=r?{pending:'<span class="flag pending">Waiting for your teacher</span>',approved:'<span class="flag approved">Published for your class</span>',returned:'<span class="flag returned">Sent back to you</span>'}[r.status]:'';
+ if(r&&!draft.editing)return `<div class="box" id="revbox"><h3>My review</h3><div class="row" style="margin:0 0 6px">${flag}</div>${r.status==='returned'&&r.note?`<p class="note">Your teacher says: <b>${esc(r.note)}</b></p>`:''}<div class="stars" style="font-size:22px">${stars(r.stars)}</div><p style="white-space:pre-wrap;margin:6px 0 0">${esc(r.text)}</p><div class="row"><button class="btn soft small" type="button" data-edit>Change my review</button><button class="linkbtn" type="button" data-delrev>Delete it</button></div></div>`;
+ return `<div class="box" id="revbox"><h3>${r?'Change my review':'Write a review for your class'}</h3>${r?.status==='returned'&&r.note?`<p class="note">Your teacher says: <b>${esc(r.note)}</b></p>`:''}
+ <div class="starpick" role="group" aria-label="Stars">${[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" class="${n<=draft.stars?'on':''}" aria-label="${n} star${n>1?'s':''}" aria-pressed="${n===draft.stars}">★</button>`).join('')}</div>
+ <textarea id="revtext" maxlength="600" placeholder="What did you like? Who would enjoy it? No spoilers!">${esc(draft.text)}</textarea>
+ <div class="row"><button class="btn hot small" type="button" data-sendrev>Send to my teacher</button>${r?'<button class="linkbtn" type="button" data-cancel>Cancel</button>':''}<span class="note" id="revcount">${draft.text.length}/600</span></div>
+ <p class="note" style="margin:8px 0 0">Your teacher reads every review before your class can see it.</p></div>`;
+}
+function classRevHTML(b){
+ if(!session)return `<div class="box"><h3>What your class thinks</h3><p class="note">Sign in to read reviews from your classmates.</p></div>`;
+ const rs=approved.filter(r=>r.book===b.id).sort((x,y)=>(y.checkedAt||0)-(x.checkedAt||0));
+ return `<div class="box" id="classrev"><h3>What your class thinks${rs.length?` <span class="stars" style="font-size:18px">★ ${(rs.reduce((a,r)=>a+r.stars,0)/rs.length).toFixed(1)}</span>`:''}</h3>${rs.length?rs.map(r=>{const n=nameOf(r.uid);return `<div class="rev"><div class="who"><span class="avatar" style="background:${colorFor(n)}">${esc(initials(n))}</span>${esc(n)} <span class="stars">${stars(r.stars)}</span></div><p style="white-space:pre-wrap">${esc(r.text)}</p></div>`}).join(''):'<p class="note" style="margin:0">No reviews yet. Be the first!</p>'}</div>`;
+}
+function open(id,push=true){
+ const b=BY[id];if(!b)return;
+ if(openId!==id){draft=null;lastFocus=document.activeElement}
+ openId=id;
+ const nx=similar(b);
+ $('sheet').innerHTML=`<button class="x" type="button" id="x" aria-label="Close">×</button>
+ <div class="hero"><img src="covers/${esc(b.id)}.jpg" alt="Cover of ${esc(b.t)}"><div>
+ <h2 id="st">${esc(b.t)}</h2><div class="by">by ${esc(b.a)}</div>
+ <div class="meta"><span class="pill"><span class="dot l${b.lv}"></span>${LV[b.lv]}</span><span class="pill">${esc(b.fmt)}</span>${b.s?`<span class="pill">${esc(b.s)}</span>`:''}</div>
+ <p class="sum">${esc(b.sum)}</p>
+ <div class="tagrow">${b.tags.map(t=>`<button class="tag" type="button" data-m="${esc(t)}">${esc(lab(t))}</button>`).join('')}</div>
+ </div></div>
+ <div id="myslot">${myBoxHTML(b)}</div>
+ <div class="tip">In the <b>Books</b> app, search for <b>${esc(b.t.replace(/\s*\(.*\)$/,''))}</b>.</div>
+ <div id="revslot">${revFormHTML(b)}</div>
+ <div id="classslot">${classRevHTML(b)}</div>
+ <div class="box"><h3>Read this if you like…</h3><ul class="likes">${b.likes.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>
+ ${b.books?`<div class="box"><h3>Books in this set</h3><ul class="set">${b.books.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`:''}
+ <div class="box"><h3>Liked it? Try one of these next</h3><div class="next">${nx.map(x=>`<button type="button" data-id="${esc(x.id)}"><div class="cv"><img src="covers/${esc(x.id)}.jpg" alt=""></div><div class="bt">${esc(x.t)}</div></button>`).join('')}</div></div>`;
+ $('veil').classList.add('on');document.body.style.overflow='hidden';
+ $('sheet').scrollTop=0;$('x').focus();
+ if(push&&location.hash!=='#book-'+b.id){try{history.replaceState(null,'','#book-'+b.id)}catch(e){location.hash='book-'+b.id}}
+}
+function refreshSheet(){ // live updates without wiping a review being typed
+ if(!openId||!$('veil').classList.contains('on'))return;const b=BY[openId];
+ if(!document.activeElement||document.activeElement.id!=='pg')$('myslot').innerHTML=myBoxHTML(b);
+ if(!draft||!draft.editing)$('revslot').innerHTML=revFormHTML(b);
+ $('classslot').innerHTML=classRevHTML(b);
+}
+function close(){
+ if(!$('veil').classList.contains('on'))return;
+ $('veil').classList.remove('on');document.body.style.overflow='';openId=null;draft=null;
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(lastFocus&&lastFocus.focus)lastFocus.focus();
+}
+let pgT;
+$('sheet').addEventListener('input',e=>{
+ if(e.target.id==='pg'){$('pgo').textContent=e.target.value+'%';clearTimeout(pgT);const v=+e.target.value,id=openId;pgT=setTimeout(()=>be.setReading(me.uid,id,'reading',v).catch(()=>toast("Couldn't save. Try again.")),400)}
+ if(e.target.id==='revtext'){draft.text=e.target.value;$('revcount').textContent=draft.text.length+'/600'}
+});
+$('sheet').addEventListener('click',async e=>{
+ if(e.target.closest('#x'))return close();
+ if(e.target.closest('[data-signin]'))return showSignIn();
+ const n=e.target.closest('.next button');if(n)return open(n.dataset.id);
+ const t=e.target.closest('.tag');if(t){st.moods=new Set([t.dataset.m]);st.q='';$('q').value='';close();setView('all');$('v-all').scrollIntoView({behavior:'smooth'});return}
+ const sb=e.target.closest('[data-st]');
+ if(sb){const k=sb.dataset.st,cur=reading[openId];
+  try{if(cur&&cur.status===k){await be.clearReading(me.uid,openId);toast('Taken off your shelf')}
+  else{await be.setReading(me.uid,openId,k,k==='finished'?100:(cur?.progress||0));toast(k==='finished'?'Nice work! Want to write a review?':`Saved to ${ST[k]}`);if(k==='finished'&&!myRev[openId]){setTimeout(()=>$('revbox')?.scrollIntoView({behavior:'smooth',block:'center'}),150)}}
+  }catch(err){console.error(err);toast("Couldn't save. Try again.")}
+  return}
+ const s=e.target.closest('[data-star]');if(s){draft.stars=+s.dataset.star;draft.editing=true;$('revslot').innerHTML=revFormHTML(BY[openId]);return}
+ if(e.target.closest('[data-edit]')){draft.editing=true;$('revslot').innerHTML=revFormHTML(BY[openId]);$('revtext')?.focus();return}
+ if(e.target.closest('[data-cancel]')){draft=null;$('revslot').innerHTML=revFormHTML(BY[openId]);return}
+ if(e.target.closest('[data-sendrev]')){
+  if(!draft.stars)return toast('Pick how many stars first.');
+  if(draft.text.trim().length<15)return toast('Write a little more, at least one full sentence.');
+  try{await be.saveReview(me.uid,openId,draft.stars,draft.text.trim());draft.editing=false;toast('Sent! Your teacher will check it soon.');$('revslot').innerHTML=revFormHTML(BY[openId])}
+  catch(err){console.error(err);toast("Couldn't send. Try again.")}
+  return}
+ const d=e.target.closest('[data-delrev]');if(d){if(d.dataset.sure){try{await be.deleteReview(rid(me.uid,openId));draft=null;toast('Review deleted')}catch(err){toast("Couldn't delete. Try again.")}}else{d.dataset.sure=1;d.textContent='Tap again to delete'}}
+});
+$('veil').addEventListener('click',e=>{if(e.target===$('veil'))close()});
+
+/* ---------------- Sign in ---------------- */
+let picked=null;
+async function showSignIn(){
+ close();
+ $('asheet').innerHTML=`<button class="x" type="button" data-ax aria-label="Close">×</button><h2>Who are you?</h2><p class="note">Tap your name. Use the same password as Final Draft.</p><div class="names" id="names"><p class="note">Loading…</p></div><div class="row" style="justify-content:center;margin-top:20px"><button class="linkbtn" type="button" data-tl>Teacher sign in</button></div>`;
+ $('aveil').classList.add('on');document.body.style.overflow='hidden';
+ try{roster=await be.listRoster()}catch(e){roster=[]}
+ roster.sort((a,b)=>a.name.localeCompare(b.name));
+ $('names').innerHTML=roster.length?roster.map((r,i)=>`<button type="button" data-pick="${i}"><span class="avatar" style="background:${colorFor(r.name)}">${esc(initials(r.name))}</span><span>${esc(r.name)}</span></button>`).join(''):'<p class="note">No students yet. Your teacher needs to add the class list.</p>';
+}
+function showPass(r){
+ picked=r;
+ $('asheet').innerHTML=`<button class="x" type="button" data-ax aria-label="Close">×</button><div class="narrow"><div class="who" style="display:flex;align-items:center;gap:12px"><span class="avatar" style="background:${colorFor(r.name)};width:48px;height:48px;font-size:18px">${esc(initials(r.name))}</span><h2>${esc(r.name)}</h2></div>
+ <form id="pform" autocomplete="off"><label class="lbl" for="pw">Your password</label><input id="pw" class="field" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="btn hot" style="width:100%;margin-top:14px" type="submit">Open my shelf</button><p class="err" id="perr"></p></form>
+ <button class="linkbtn" type="button" data-back>← That's not me</button></div>`;
+ $('pw').focus();
+}
+function showTeacherLogin(){
+ $('asheet').innerHTML=`<button class="x" type="button" data-ax aria-label="Close">×</button><div class="narrow"><h2>Teacher sign in</h2>
+ <form id="tform"><label class="lbl" for="tem">Email</label><input id="tem" class="field" type="email" autocomplete="username"><label class="lbl" for="tpw">Password</label><input id="tpw" class="field" type="password" autocomplete="current-password"><button class="btn hot" style="width:100%;margin-top:14px" type="submit">Sign in</button><p class="err" id="terr"></p></form>
+ <button class="linkbtn" type="button" data-back>← Back</button></div>`;
+ $('tem').focus();
+}
+const closeAuth=()=>{$('aveil').classList.remove('on');document.body.style.overflow=''};
+$('asheet').addEventListener('click',e=>{
+ if(e.target.closest('[data-ax]'))return closeAuth();
+ const p=e.target.closest('[data-pick]');if(p)return showPass(roster[+p.dataset.pick]);
+ if(e.target.closest('[data-tl]'))return showTeacherLogin();
+ if(e.target.closest('[data-back]'))return showSignIn();
+});
+$('asheet').addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,btn=f.querySelector('button[type=submit]');btn.disabled=true;
+ try{
+  if(f.id==='pform'){await be.studentSignIn(picked,$('pw').value);closeAuth()}
+  if(f.id==='tform'){await be.teacherSignIn($('tem').value.trim(),$('tpw').value);closeAuth()}
+ }catch(err){console.error(err);const el=$('perr')||$('terr');if(el)el.textContent=authMessage(err);$('pw')?.select()}
+ finally{btn.disabled=false}
+});
+$('aveil').addEventListener('click',e=>{if(e.target===$('aveil'))closeAuth()});
+
+/* ---------------- Account bar, tabs, views ---------------- */
+function drawAcct(){
+ const a=$('acct');
+ if(isStudent())a.innerHTML=`<span class="me"><span class="avatar" style="background:${colorFor(me.name)}">${esc(initials(me.name))}</span>${esc(me.name)}</span><button class="ghost" type="button" data-out>Sign out</button>`;
+ else if(isTeacher())a.innerHTML=`<span class="me">Teacher</span><button class="ghost" type="button" data-out>Sign out</button>`;
+ else a.innerHTML=`<button class="ghost" type="button" data-in>Sign in</button>`;
+ const tabs=$('tabs');
+ if(!session){tabs.classList.add('hidden');return}
+ const n=Object.keys(reading).length,p=allRev.filter(r=>r.status==='pending').length;
+ const T=[['all','All books'],isStudent()?['mine',`My shelf (${n})`]:['teacher',`Teacher view${p?` (${p} to check)`:''}`]];
+ tabs.classList.remove('hidden');
+ tabs.innerHTML=T.map(([k,l])=>`<button type="button" role="tab" data-v="${k}" aria-selected="${st.view===k}">${esc(l)}</button>`).join('');
+}
+$('acct').addEventListener('click',async e=>{
+ if(e.target.closest('[data-in]'))return showSignIn();
+ if(e.target.closest('[data-out]')){await be.signOut();toast('Signed out')}
+});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)});
+function setView(v){
+ if(v==='mine'&&!isStudent())v='all';if(v==='teacher'&&!isTeacher())v='all';
+ st.view=v;
+ $('v-all').classList.toggle('hidden',v!=='all');$('v-mine').classList.toggle('hidden',v!=='mine');$('v-teacher').classList.toggle('hidden',v!=='teacher');
+ drawAcct();redraw();
+}
+function redraw(){if(st.view==='all')drawAll();if(st.view==='mine')drawMine();if(st.view==='teacher')drawTeacher();refreshSheet();drawAcct()}
+['shelf','v-mine'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('.bk');if(b)open(b.dataset.id)}));
+
+async function route(s){
+ stopAll();session=s;me=null;reading={};myRev={};approved=[];allRev=[];allRead=[];
+ if(s){try{roster=await be.listRoster()}catch(e){roster=[]}byUid=Object.fromEntries(roster.map(r=>[r.uid,r]))}
+ if(s?.role==='student'){
+  me=roster.find(r=>r.uid===s.uid);
+  if(!me){await be.signOut();return}
+  unsubs.push(be.watchMyReading(me.uid,l=>{reading=Object.fromEntries(l.map(r=>[r.book,r]));redraw()}));
+  unsubs.push(be.watchMyReviews(me.uid,l=>{myRev=Object.fromEntries(l.map(r=>[r.book,r]));redraw()}));
+ }
+ if(s?.role==='teacher'){
+  unsubs.push(be.watchAllReviews(l=>{allRev=l;approved=l.filter(r=>r.status==='approved');redraw()}));
+  unsubs.push(be.watchAllReading(l=>{allRead=l;redraw()}));
+ }
+ if(s?.role==='student')unsubs.push(be.watchApproved(l=>{approved=l;redraw()}));
+ setView(s?.role==='teacher'?'teacher':s?st.view:'all');
+ if(s?.role==='student')toast(`Hi ${me.name}!`);
+}
+
+/* ---------------- Wire up browse controls ---------------- */
+$('moods').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const m=c.dataset.m;st.moods.has(m)?st.moods.delete(m):st.moods.add(m);setView('all')});
+$('levels').addEventListener('click',e=>{const c=e.target.closest('button');if(!c)return;st.lv=+c.dataset.l;drawAll()});
+$('fmt').addEventListener('change',e=>{st.fmt=e.target.value;drawAll()});
+$('sort').addEventListener('change',e=>{st.sort=e.target.value;drawAll()});
+let tm;$('q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{st.q=e.target.value.trim();setView('all')},150)});
+$('clear').addEventListener('click',()=>{st.q='';st.moods.clear();st.lv=0;st.fmt='';$('q').value='';drawAll()});
+$('surprise').addEventListener('click',()=>{const r=list().length?list():B;open(r[Math.floor(Math.random()*r.length)].id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('aveil').classList.contains('on'))closeAuth();else close()}});
+const fromHash=()=>{const m=location.hash.match(/^#book-([a-z0-9-]+)$/);if(m)open(m[1],false);else close()};
+window.addEventListener('hashchange',fromHash);
+
+(async()=>{
+ try{B=await (await fetch('books.json',{cache:'no-cache'})).json()}catch(e){$('shelf').innerHTML='<p class="empty">Couldn\'t load the book list. Reload the page.</p>';return}
+ BY=Object.fromEntries(B.map(b=>[b.id,b]));setupBrowse();drawAll();drawAcct();fromHash();
+ const demo=!CONFIG.firebase||/[?&]demo\b/.test(location.search);
+ try{be=demo?demoBackend():await firebaseBackend(CONFIG.firebase)}catch(e){console.error(e);be=null;$('acct').innerHTML='<span class="note" style="color:#fff">Sign-in is offline right now</span>';return}
+ if(be.demo)$('demo').classList.remove('hidden');
+ be.onAuth(route);
+})();
+}
+</script>
+</body>
+</html>

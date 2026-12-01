@@ -1,0 +1,77 @@
+rules_version = '2';
+// Firestore security rules for the writing-submission project.
+// Shared by Final Draft (writing-submission) and the E-Book Shelf (ebook-shelf).
+// Teacher logins: keep this list the same as CONFIG.teacherEmails in index.html.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isTeacher() {
+      return request.auth != null && request.auth.token.email in [
+        'benjamin.mcbride.84@gmail.com',
+        'danielle@issaopaulo.com.br'
+      ];
+    }
+    function signedIn() { return request.auth != null; }
+    // Draft ids look like  <taskId>__<studentUid>
+    function ownsDraft(did) { return signedIn() && did.split('__')[1] == request.auth.uid; }
+
+    // Names for the "Who are you?" screen (no passwords in here).
+    match /roster/{sid} {
+      allow read: if true;
+      allow write: if isTeacher();
+    }
+
+    // Student passwords — only the teacher can see them.
+    match /secrets/{sid} {
+      allow read, write: if isTeacher();
+    }
+
+    // Writing tasks and which one is open.
+    match /assignments/{aid} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+
+    // Each student can only read/write their own drafts. The teacher can read all.
+    match /drafts/{did} {
+      allow read: if isTeacher() || ownsDraft(did);
+      allow create, update: if isTeacher()
+        || (ownsDraft(did) && request.resource.data.uid == request.auth.uid);
+      allow delete: if isTeacher();
+    }
+
+    // ---------- E-Book Shelf (ebook-shelf) ----------
+    // Reading log: one doc per student per book, id = <uid>__<bookId>. Private to the student and the teacher.
+    match /reading/{rid} {
+      allow read: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.book is string && request.resource.data.book.size() < 60
+        && rid == request.auth.uid + '__' + request.resource.data.book
+        && request.resource.data.status in ['want', 'reading', 'finished']
+        && request.resource.data.progress is int
+        && request.resource.data.progress >= 0 && request.resource.data.progress <= 100;
+      allow delete: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Reviews: id = <uid>__<bookId>. Students write their own (always back to 'pending');
+    // classmates only see reviews the teacher has approved.
+    match /reviews/{rid} {
+      allow read: if isTeacher()
+        || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.status == 'approved'));
+      allow create, update: if isTeacher() || (signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.book is string && request.resource.data.book.size() < 60
+        && rid == request.auth.uid + '__' + request.resource.data.book
+        && request.resource.data.status == 'pending'
+        && request.resource.data.stars is int
+        && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() <= 600);
+      allow delete: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+  }
+}
