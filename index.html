@@ -439,7 +439,7 @@ function open(id,push=true){
  <div class="tagrow">${b.tags.map(t=>`<button class="tag" type="button" data-m="${esc(t)}">${esc(lab(t))}</button>`).join('')}</div>
  </div></div>
  <div id="myslot">${myBoxHTML(b)}</div>
- <div class="tip">In the <b>Books</b> app, search for <b>${esc(b.t.replace(/\s*\(.*\)$/,''))}</b>.</div>
+ <div class="tip">In the <b>Books</b> app, search for <b>${esc(b.app||b.t.replace(/\s*\(.*\)$/,''))}</b>.</div>
  <div id="revslot">${revFormHTML(b)}</div>
  <div id="classslot">${classRevHTML(b)}</div>
  <div class="box"><h3>Read this if you like…</h3><ul class="likes">${b.likes.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>
