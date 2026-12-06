@@ -176,6 +176,7 @@ details summary{cursor:pointer;color:var(--coral);font-weight:700}
  .find{flex-wrap:wrap}.find input{flex-basis:100%}
  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute);font-weight:700}
 }
+.chip:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>
@@ -320,12 +321,19 @@ function setupBrowse(){
  const count=t=>B.filter(b=>b.tags.includes(t)).length;
  $('moods').innerHTML=MOODS.filter(count).map(m=>`<button class="chip" type="button" aria-pressed="false" data-m="${esc(m)}">${esc(lab(m))}<small>${count(m)}</small></button>`).join('');
  $('levels').innerHTML=[0,1,2,3].map(l=>`<button type="button" data-l="${l}" aria-pressed="${l===0}">${l?`<span class="dot l${l}" style="margin-right:6px"></span>${LV[l]}`:'All levels'}</button>`).join('');
- $('fmt').innerHTML='<option value="">All kinds of books</option>'+[...new Set(B.map(b=>b.fmt))].sort().map(f=>`<option>${esc(f)}</option>`).join('');
  B.forEach(b=>b.h=[b.t,b.a,b.s,b.fmt,b.sum,...b.tags,...b.likes,...(b.books||[])].join(' ').toLowerCase());
 }
+function matches(b,skipFmt){
+ const words=st.q.toLowerCase().split(/\s+/).filter(Boolean);
+ return (!st.lv||b.lv===st.lv)&&(skipFmt||!st.fmt||b.fmt===st.fmt)&&[...st.moods].every(m=>b.tags.includes(m))&&words.every(w=>b.h.includes(w));
+}
+function fmtOptions(){
+ const pool=B.filter(b=>matches(b,true)),fs=[...new Set(B.map(b=>b.fmt))].sort();
+ $('fmt').innerHTML=`<option value="">All kinds of books (${pool.length})</option>`+fs.map(f=>{const n=pool.filter(b=>b.fmt===f).length;return `<option value="${esc(f)}"${n||f===st.fmt?'':' disabled'}>${esc(f)} (${n})</option>`}).join('');
+}
 function list(){
- const words=st.q.toLowerCase().split(/\s+/).filter(Boolean),R=ratings();
- let r=B.filter(b=>(!st.lv||b.lv===st.lv)&&(!st.fmt||b.fmt===st.fmt)&&[...st.moods].every(m=>b.tags.includes(m))&&words.every(w=>b.h.includes(w)));
+ const R=ratings();
+ let r=B.filter(b=>matches(b));
  const az=(x,y)=>key(x.t).localeCompare(key(y.t)),avg=b=>R[b.id]?R[b.id].sum/R[b.id].n+R[b.id].n/100:0;
  if(st.sort==='az')r.sort(az);
  if(st.sort==='easy')r.sort((x,y)=>x.lv-y.lv||az(x,y));
@@ -345,9 +353,10 @@ function drawAll(){
  $('empty').classList.toggle('hidden',r.length>0);
  $('count').textContent=r.length===B.length?`${B.length} titles on the shelf`:`${r.length} of ${B.length} titles`;
  $('clear').classList.toggle('hidden',!(st.q||st.moods.size||st.lv||st.fmt));
- document.querySelectorAll('#moods .chip').forEach(c=>c.setAttribute('aria-pressed',st.moods.has(c.dataset.m)));
+ const cur=B.filter(b=>matches(b));
+ document.querySelectorAll('#moods .chip').forEach(c=>{const m=c.dataset.m,on=st.moods.has(m),n=cur.filter(b=>b.tags.includes(m)).length;c.setAttribute('aria-pressed',on);c.querySelector('small').textContent=n;c.disabled=!on&&!n;});
  document.querySelectorAll('#levels button').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.l===st.lv));
- $('fmt').value=st.fmt;$('sort').value=st.sort;
+ fmtOptions();$('fmt').value=st.fmt;$('sort').value=st.sort;
 }
 
 /* ---------------- My shelf ---------------- */
